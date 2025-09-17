@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ruleta de Nombres</title>
+    <style>
+        /* --- ESTILOS CSS --- */
+        body {
+            font-family: Arial, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+            background-color: #f0f0f0;
+            text-align: center;
+        }
+        .container {
+            background-color: white;
+            padding: 2em;
+            border-radius: 10px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            font-size: 2.5em;
+        }
+        #wheel-container {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+        .item {
+            padding: 15px 20px;
+            border-radius: 8px;
+            color: white;
+            font-weight: bold;
+            font-size: 1.5em;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.3);
+            transition: transform 0.3s ease;
+        }
+        .item.selected {
+            transform: scale(1.1);
+            animation: pulse 1s infinite;
+        }
+        @keyframes pulse {
+            0% { transform: scale(1.1); }
+            50% { transform: scale(1.15); }
+            100% { transform: scale(1.1); }
+        }
+        button {
+            padding: 15px 30px;
+            font-size: 1.5em;
+            cursor: pointer;
+            border: none;
+            border-radius: 5px;
+            background-color: #007bff;
+            color: white;
+            transition: background-color 0.3s;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        #result {
+            margin-top: 30px;
+            font-size: 2em;
+            color: #28a745;
+            font-weight: bold;
+        }
+
+        /* --- COLORES DE LOS CUADROS --- */
+        .rojo { background-color: #dc3545; }
+        .verde-claro-con-verde { background-color: #28a745; background-image: linear-gradient(45deg, #28a745 50%, #218838 50%); }
+        .verde-y-amarillo { background-color: #28a745; background-image: linear-gradient(45deg, #ffc107 50%, #28a745 50%); }
+        .azul-y-celeste { background-color: #007bff; background-image: linear-gradient(45deg, #007bff 50%, #00bcd4 50%); }
+        /* --- NUEVO ESTILO IDEPRO: Verde, Lila y Celeste --- */
+        .verde-lila-celeste { background-image: linear-gradient(45deg, #28a745 33.33%, #9c27b0 33.33%, #9c27b0 66.66%, #00bcd4 66.66%); }
+        /* --- FIN DE ESTILO IDEPRO --- */
+        .blanco-y-verde { background-color: #fff; color: black; background-image: linear-gradient(45deg, #fff 50%, #28a745 50%); }
+        .lila-y-naranja { background-color: #9c27b0; background-image: linear-gradient(45deg, #ff7b00 50%, #9c27b0 50%); }
+        .naranja-y-azul { background-color: #fd7e14; background-image: linear-gradient(45deg, #007bff 50%, #fd7e14 50%); }
+        .lila-y-rosado { background-color: #9c27b0; background-image: linear-gradient(45deg, #e83e8c 50%, #9c27b0 50%); }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>Ruleta de Nombres</h1>
+        <div id="wheel-container"></div>
+        <button id="spin-btn">Girar Ruleta</button>
+        <div id="result"></div>
+    </div>
+
+    <script>
+        // --- LÓGICA JAVASCRIPT ---
+        const participants = {
+            "ECONÓMICO": "rojo",
+            "GANADERO": "verde-claro-con-verde",
+            "PIOX": "verde-y-amarillo",
+            "DIACONÍA": "azul-y-celeste",
+            "IDEPRO": "verde-lila-celeste", // NOMBRE Y COLOR ACTUALIZADOS
+            "NAZARENO": "blanco-y-verde",
+            "SOL": "lila-y-naranja",
+            "BCP": "naranja-y-azul",
+            "FIE": "lila-y-rosado"
+        };
+
+        const wheelContainer = document.getElementById('wheel-container');
+        const spinBtn = document.getElementById('spin-btn');
+        const resultDiv = document.getElementById('result');
+        let currentParticipants = Object.keys(participants);
+        let spinning = false;
+
+        function renderWheel() {
+            wheelContainer.innerHTML = '';
+            if (currentParticipants.length === 0) {
+                wheelContainer.innerHTML = "<p>¡La ruleta está vacía!</p>";
+                spinBtn.disabled = true;
+                return;
+            }
+            currentParticipants.forEach(name => {
+                const item = document.createElement('div');
+                item.className = `item ${participants[name]}`;
+                item.textContent = name;
+                wheelContainer.appendChild(item);
+            });
+        }
+
+        function spinWheel() {
+            if (spinning || currentParticipants.length === 0) return;
+            spinning = true;
+            spinBtn.textContent = "Girando...";
+            resultDiv.textContent = "";
+
+            const randomIndex = Math.floor(Math.random() * currentParticipants.length);
+            const winner = currentParticipants[randomIndex];
+            
+            // Animación de selección
+            const items = document.querySelectorAll('.item');
+            let counter = 0;
+            const interval = setInterval(() => {
+                if (counter >= items.length) counter = 0;
+                items.forEach(item => item.classList.remove('selected'));
+                items[counter].classList.add('selected');
+                counter++;
+            }, 100);
+
+            setTimeout(() => {
+                clearInterval(interval);
+                items.forEach(item => item.classList.remove('selected'));
+                const winnerElement = items[randomIndex];
+                winnerElement.classList.add('selected');
+                resultDiv.textContent = `¡El ganador es: ${winner}!`;
+                
+                // Eliminamos al ganador de la lista y del DOM
+                currentParticipants.splice(randomIndex, 1);
+                setTimeout(() => {
+                    winnerElement.remove();
+                    renderWheel();
+                    spinning = false;
+                    spinBtn.textContent = "Girar Ruleta";
+                }, 1500); // Pequeña pausa para que se vea la selección
+            }, 3000); // Duración total del "giro"
+        }
+
+        spinBtn.addEventListener('click', spinWheel);
+
+        // Inicializar la ruleta
+        renderWheel();
+    </script>
+</body>
+</html>
