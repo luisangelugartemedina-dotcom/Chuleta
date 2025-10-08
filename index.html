@@ -33,9 +33,11 @@
             justify-content: center;
             gap: 15px;
             margin-bottom: 30px;
+            max-width: 800px; /* Ancho máximo para el contenedor de la ruleta */
         }
         .item {
-            padding: 15px 20px;
+            position: relative; /* Necesario para posicionar el botón de eliminar */
+            padding: 15px 35px 15px 20px; /* Más espacio a la derecha para la 'x' */
             border-radius: 8px;
             color: white;
             font-weight: bold;
@@ -47,6 +49,21 @@
             transform: scale(1.1);
             animation: pulse 1s infinite;
         }
+        /* Estilo para el botón de eliminar */
+        .remove-btn {
+            position: absolute;
+            top: 5px;
+            right: 10px;
+            font-size: 1.2em;
+            font-weight: bold;
+            cursor: pointer;
+            line-height: 1;
+            opacity: 0.7;
+        }
+        .remove-btn:hover {
+            opacity: 1;
+        }
+
         @keyframes pulse {
             0% { transform: scale(1.1); }
             50% { transform: scale(1.15); }
@@ -65,6 +82,10 @@
         button:hover {
             background-color: #0056b3;
         }
+        button:disabled {
+            background-color: #cccccc;
+            cursor: not-allowed;
+        }
         #result {
             margin-top: 30px;
             font-size: 2em;
@@ -77,13 +98,14 @@
         .verde-claro-con-verde { background-color: #28a745; background-image: linear-gradient(45deg, #28a745 50%, #218838 50%); }
         .verde-y-amarillo { background-color: #28a745; background-image: linear-gradient(45deg, #ffc107 50%, #28a745 50%); }
         .azul-y-celeste { background-color: #007bff; background-image: linear-gradient(45deg, #007bff 50%, #00bcd4 50%); }
-        /* --- NUEVO ESTILO IDEPRO: Verde, Lila y Celeste --- */
         .verde-lila-celeste { background-image: linear-gradient(45deg, #28a745 33.33%, #9c27b0 33.33%, #9c27b0 66.66%, #00bcd4 66.66%); }
-        /* --- FIN DE ESTILO IDEPRO --- */
         .blanco-y-verde { background-color: #fff; color: black; background-image: linear-gradient(45deg, #fff 50%, #28a745 50%); }
         .lila-y-naranja { background-color: #9c27b0; background-image: linear-gradient(45deg, #ff7b00 50%, #9c27b0 50%); }
         .naranja-y-azul { background-color: #fd7e14; background-image: linear-gradient(45deg, #007bff 50%, #fd7e14 50%); }
         .lila-y-rosado { background-color: #9c27b0; background-image: linear-gradient(45deg, #e83e8c 50%, #9c27b0 50%); }
+        .naranja-y-azul-oscuro { background-color: #fd7e14; background-image: linear-gradient(45deg, #002b49 50%, #fd7e14 50%); }
+        /* --- NUEVO ESTILO BISA: Azul Oscuro y Amarillo --- */
+        .azul-oscuro-y-amarillo { background-color: #003366; background-image: linear-gradient(45deg, #FFC107 50%, #003366 50%); }
     </style>
 </head>
 <body>
@@ -102,11 +124,13 @@
             "GANADERO": "verde-claro-con-verde",
             "PIOX": "verde-y-amarillo",
             "DIACONÍA": "azul-y-celeste",
-            "IDEPRO": "verde-lila-celeste", // NOMBRE Y COLOR ACTUALIZADOS
+            "IDEPRO": "verde-lila-celeste",
             "NAZARENO": "blanco-y-verde",
             "SOL": "lila-y-naranja",
             "BCP": "naranja-y-azul",
-            "FIE": "lila-y-rosado"
+            "FIE": "lila-y-rosado",
+            "FORTALESA": "naranja-y-azul-oscuro",
+            "BISA": "azul-oscuro-y-amarillo" // NUEVA OPCIÓN AÑADIDA
         };
 
         const wheelContainer = document.getElementById('wheel-container');
@@ -118,14 +142,33 @@
         function renderWheel() {
             wheelContainer.innerHTML = '';
             if (currentParticipants.length === 0) {
-                wheelContainer.innerHTML = "<p>¡La ruleta está vacía!</p>";
+                wheelContainer.innerHTML = "<p>¡La ruleta está vacía! Agrega participantes para jugar.</p>";
                 spinBtn.disabled = true;
                 return;
             }
+            spinBtn.disabled = false;
+
             currentParticipants.forEach(name => {
                 const item = document.createElement('div');
                 item.className = `item ${participants[name]}`;
                 item.textContent = name;
+
+                // Crear el botón para eliminar
+                const removeBtn = document.createElement('span');
+                removeBtn.className = 'remove-btn';
+                removeBtn.innerHTML = '&times;'; // Símbolo 'x'
+                removeBtn.title = `Quitar a ${name}`; // Tooltip
+                
+                removeBtn.addEventListener('click', (e) => {
+                    e.stopPropagation(); // Evita que otros eventos se disparen
+                    const indexToRemove = currentParticipants.indexOf(name);
+                    if (indexToRemove > -1) {
+                        currentParticipants.splice(indexToRemove, 1);
+                    }
+                    renderWheel(); // Vuelve a dibujar la ruleta sin el elemento
+                });
+
+                item.appendChild(removeBtn);
                 wheelContainer.appendChild(item);
             });
         }
@@ -133,6 +176,7 @@
         function spinWheel() {
             if (spinning || currentParticipants.length === 0) return;
             spinning = true;
+            spinBtn.disabled = true; // Deshabilitar botón mientras gira
             spinBtn.textContent = "Girando...";
             resultDiv.textContent = "";
 
@@ -152,18 +196,26 @@
             setTimeout(() => {
                 clearInterval(interval);
                 items.forEach(item => item.classList.remove('selected'));
-                const winnerElement = items[randomIndex];
+                
+                const winnerIndexInDOM = currentParticipants.indexOf(winner);
+                const winnerElement = items[winnerIndexInDOM];
+
                 winnerElement.classList.add('selected');
                 resultDiv.textContent = `¡El ganador es: ${winner}!`;
                 
-                // Eliminamos al ganador de la lista y del DOM
-                currentParticipants.splice(randomIndex, 1);
+                // Eliminamos al ganador de la lista
+                currentParticipants.splice(winnerIndexInDOM, 1);
+                
+                // Esperamos un momento para que se vea la selección antes de re-renderizar
                 setTimeout(() => {
-                    winnerElement.remove();
                     renderWheel();
                     spinning = false;
                     spinBtn.textContent = "Girar Ruleta";
-                }, 1500); // Pequeña pausa para que se vea la selección
+                    // Volver a habilitar el botón si aún quedan participantes
+                    if (currentParticipants.length > 0) {
+                        spinBtn.disabled = false;
+                    }
+                }, 2000); 
             }, 3000); // Duración total del "giro"
         }
 
