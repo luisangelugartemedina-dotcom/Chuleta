@@ -3,171 +3,416 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Ruleta de Bancos</title>
+    <title>Ruleta de Bancos Premium</title>
     <style>
-        /* --- ESTILOS CSS --- */
+        :root {
+            --primary: #2c3e50;
+            --accent: #2980b9;
+            --bg: #f4f7f6;
+            --item-height: 100px;
+        }
+
         body {
-            font-family: Arial, sans-serif;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            display: flex;
+            margin: 0;
+            height: 100vh;
+            background-color: var(--bg);
+            overflow: hidden;
+            user-select: none;
+        }
+
+        /* --- MENÚ LATERAL --- */
+        #config-menu {
+            width: 280px;
+            background: white;
+            box-shadow: 2px 0 15px rgba(0,0,0,0.2);
+            display: flex;
+            flex-direction: column;
+            z-index: 100;
+            position: absolute;
+            left: 0; top: 0; bottom: 0;
+            transform: translateX(-100%);
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        #config-menu.open { transform: translateX(0); }
+
+        #menu-toggle {
+            position: absolute;
+            top: 20px; left: 20px;
+            z-index: 110;
+            background: var(--primary);
+            color: white;
+            border: none;
+            width: 50px; height: 50px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 1.5em;
+            display: flex; align-items: center; justify-content: center;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            transition: transform 0.2s;
+        }
+
+        #menu-toggle:hover { transform: scale(1.1); }
+
+        .menu-header {
+            background: var(--primary);
+            color: white;
+            padding: 25px 20px;
+            font-weight: bold;
+            text-align: center;
+            font-size: 1.1em;
+        }
+
+        .bank-list { flex: 1; overflow-y: auto; padding: 15px; }
+
+        .bank-item {
+            display: flex; align-items: center;
+            padding: 12px; margin-bottom: 8px;
+            background: #fff; border-radius: 8px;
+            border: 1px solid #eee; cursor: pointer;
+            transition: background 0.2s;
+        }
+        
+        .bank-item:hover { background-color: #f8f9fa; }
+
+        /* --- COLORES DE BANCOS (AJUSTADOS) --- */
+        
+        /* CAMBIO: Ganadero - Verde Oscuro DOMINANTE (ocupa el 70%) */
+        .verde-ganadero { 
+            background: linear-gradient(135deg, #004d00 70%, #76ff03); 
+            color: white; 
+            text-shadow: 0 1px 2px rgba(0,0,0,0.5); 
+        }
+        
+        /* ECOFUTURO: Naranja Sólido (Mantenido) */
+        .naranja-blanco-ecofuturo { 
+            background-color: #ff6f00; 
+            color: white; 
+        }
+
+        .verde-bnb { background-color: #009639; color: white; }
+        .rojo { background-color: #dc3545; color: white; }
+        .verde-y-amarillo { background: linear-gradient(45deg, #ffc107, #28a745); color: white; }
+        .azul-y-celeste { background: linear-gradient(45deg, #007bff, #00bcd4); color: white; }
+        .verde-lila-celeste { background: linear-gradient(45deg, #28a745, #9c27b0, #00bcd4); color: white; }
+        .blanco-y-verde { background: linear-gradient(135deg, #ffffff 40%, #28a745 40%); color: #222; }
+        .lila-y-naranja { background: linear-gradient(45deg, #ff7b00, #9c27b0); color: white; }
+        .naranja-y-azul { background: linear-gradient(45deg, #007bff, #fd7e14); color: white; }
+        .naranja-y-azul-oscuro { background: linear-gradient(45deg, #002b49, #fd7e14); color: white; }
+        .azul-oscuro-y-amarillo { background: linear-gradient(45deg, #FFC107, #003366); color: white; }
+        .rosado-azul-fie { background: linear-gradient(135deg, #FF00FF, #00FFFF); color: white; text-shadow: 0 1px 2px rgba(0,0,0,0.5); }
+
+        /* --- ÁREA PRINCIPAL --- */
+        .main-content {
+            flex: 1;
+            display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+            padding: 20px;
+        }
+
+        .main-title {
+            font-size: clamp(2em, 5vw, 2.5em);
+            font-weight: 800;
+            background: linear-gradient(135deg, #1a2a6c, #b21f1f, #fdbb2d);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+
+        .slot-container { 
+            display: flex; flex-direction: column; 
+            align-items: center; gap: 10px; 
+            perspective: 1000px;
+        }
+
+        .side-box {
+            width: 220px; height: 50px; 
+            border-radius: 10px; opacity: 0.4;
+            display: flex; align-items: center; justify-content: center;
+            font-weight: bold; filter: blur(1.5px); 
+            font-size: 0.9em; transform: scale(0.9);
+            transition: all 0.2s;
+        }
+
+        .main-window {
+            width: 320px; height: var(--item-height); 
+            background: white; border-radius: 15px; 
+            overflow: hidden; box-shadow: 0 15px 40px rgba(0,0,0,0.2);
+            border: 6px solid #fff; position: relative;
+        }
+
+        #main-rail { will-change: transform; }
+
+        .item {
+            height: var(--item-height); 
+            display: flex; align-items: center; justify-content: center;
+            font-weight: bold; font-size: 1.6em; 
+            text-shadow: 1px 1px 3px rgba(0,0,0,0.3);
+            box-sizing: border-box; padding: 0 10px;
+            text-align: center; line-height: 1.1;
+        }
+
+        /* Ajuste para quitar sombra en fondos claros */
+        .blanco-y-verde .item {
+            text-shadow: none;
+        }
+
+        button#spin-btn {
+            margin-top: 35px; padding: 16px 55px; 
+            font-size: 1.3em; font-weight: bold;
+            background: var(--primary); color: white; 
+            border: none; border-radius: 50px;
+            cursor: pointer; box-shadow: 0 6px 0 #15202b; 
+            transition: all 0.2s; outline: none;
+        }
+
+        button#spin-btn:active { transform: translateY(4px); box-shadow: 0 2px 0 #15202b; }
+        button#spin-btn:disabled { background: #95a5a6; box-shadow: none; cursor: not-allowed; transform: translateY(4px); opacity: 0.7; }
+
+        /* --- PANTALLA COMPLETA DE GANADOR --- */
+        #winner-overlay {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            z-index: 9999;
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            height: 100vh;
-            margin: 0;
-            background-color: #f0f0f0;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.5s ease;
             text-align: center;
         }
-        .container {
-            background-color: white;
-            padding: 2em;
-            border-radius: 10px;
-            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
-        }
-        h1 {
-            color: #333;
-            font-size: 2.5em;
-        }
-        #wheel-container {
-            display: flex;
-            flex-wrap: wrap;
-            justify-content: center;
-            gap: 15px;
-            margin-bottom: 30px;
-            max-width: 800px; /* Ancho máximo para el contenedor de la ruleta */
-        }
-        .item {
-            position: relative; /* Necesario para posicionar el botón de eliminar */
-            padding: 15px 35px 15px 20px; /* Más espacio a la derecha para la 'x' */
-            border-radius: 8px;
-            color: white;
-            font-weight: bold;
-            font-size: 1.5em;
-            text-shadow: 1px 1px 2px rgba(0,0,0,0.3);
-            transition: transform 0.3s ease;
-        }
-        .item.selected {
-            transform: scale(1.1);
-            animation: pulse 1s infinite;
-        }
-        /* Estilo para el botón de eliminar */
-        .remove-btn {
-            position: absolute;
-            top: 5px;
-            right: 10px;
-            font-size: 1.2em;
-            font-weight: bold;
-            cursor: pointer;
-            line-height: 1;
-            opacity: 0.7;
-        }
-        .remove-btn:hover {
+
+        #winner-overlay.visible {
             opacity: 1;
+            pointer-events: all;
         }
 
-        @keyframes pulse {
-            0% { transform: scale(1.1); }
-            50% { transform: scale(1.15); }
-            100% { transform: scale(1.1); }
-        }
-        button {
-            padding: 15px 30px;
-            font-size: 1.5em;
-            cursor: pointer;
-            border: none;
-            border-radius: 5px;
-            background-color: #007bff;
-            color: white;
-            transition: background-color 0.3s;
-        }
-        button:hover {
-            background-color: #0056b3;
-        }
-        button:disabled {
-            background-color: #cccccc;
-            cursor: not-allowed;
-        }
-        #result {
-            margin-top: 30px;
+        #winner-overlay h2 {
             font-size: 2em;
-            color: #28a745;
-            font-weight: bold;
+            margin: 0;
+            text-transform: uppercase;
+            letter-spacing: 5px;
+            opacity: 0.8;
         }
 
-        /* --- COLORES DE LOS CUADROS --- */
-        .rojo { background-color: #dc3545; }
-        .verde-claro-con-verde { background-color: #28a745; background-image: linear-gradient(45deg, #28a745 50%, #218838 50%); }
-        .verde-y-amarillo { background-color: #28a745; background-image: linear-gradient(45deg, #ffc107 50%, #28a745 50%); }
-        .azul-y-celeste { background-color: #007bff; background-image: linear-gradient(45deg, #007bff 50%, #00bcd4 50%); }
-        .verde-lila-celeste { background-image: linear-gradient(45deg, #28a745 33.33%, #9c27b0 33.33%, #9c27b0 66.66%, #00bcd4 66.66%); }
-        .blanco-y-verde { background-color: #fff; color: black; background-image: linear-gradient(45deg, #fff 50%, #28a745 50%); }
-        .lila-y-naranja { background-color: #9c27b0; background-image: linear-gradient(45deg, #ff7b00 50%, #9c27b0 50%); }
-        .naranja-y-azul { background-color: #fd7e14; background-image: linear-gradient(45deg, #007bff 50%, #fd7e14 50%); }
-        .lila-y-rosado { background-color: #9c27b0; background-image: linear-gradient(45deg, #e83e8c 50%, #9c27b0 50%); }
-        .naranja-y-azul-oscuro { background-color: #fd7e14; background-image: linear-gradient(45deg, #002b49 50%, #fd7e14 50%); }
-        /* --- NUEVO ESTILO BISA: Azul Oscuro y Amarillo --- */
-        .azul-oscuro-y-amarillo { background-color: #003366; background-image: linear-gradient(45deg, #FFC107 50%, #003366 50%); }
+        #winner-overlay h1 {
+            font-size: 4em;
+            margin: 10px 0;
+            font-weight: 900;
+            text-shadow: 0 5px 15px rgba(0,0,0,0.3);
+            transform: scale(0.8);
+            transition: transform 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        #winner-overlay.visible h1 {
+            transform: scale(1.2);
+        }
+
     </style>
 </head>
 <body>
 
-    <div class="container">
-        <h1>Ruleta de Bancos</h1>
-        <div id="wheel-container"></div>
-        <button id="spin-btn">Girar Ruleta</button>
-        <div id="result"></div>
+    <div id="winner-overlay">
+        <h2>¡Ganador!</h2>
+        <h1 id="winner-name-big">BANCO</h1>
+    </div>
+
+    <button id="menu-toggle" aria-label="Abrir menú">⚙</button>
+
+    <div id="config-menu">
+        <div class="menu-header">CONFIGURAR BANCOS</div>
+        <div class="bank-list" id="bank-list-ui"></div>
+    </div>
+
+    <div class="main-content">
+        <h1 class="main-title">Ruleta de Bancos</h1>
+
+        <div class="slot-container">
+            <div id="box-top" class="side-box"></div>
+            <div class="main-window">
+                <div id="main-rail"></div>
+            </div>
+            <div id="box-bottom" class="side-box"></div>
+        </div>
+
+        <button id="spin-btn">GIRAR RULETA</button>
     </div>
 
     <script>
-        // --- LÓGICA JAVASCRIPT ---
-        const participants = {
-            "ECONÓMICO": "rojo",
-            "GANADERO": "verde-claro-con-verde",
-            "PIOX": "verde-y-amarillo",
-            "DIACONÍA": "azul-y-celeste",
-            "IDEPRO": "verde-lila-celeste",
-            "NAZARENO": "blanco-y-verde",
-            "SOL": "lila-y-naranja",
-            "BCP": "naranja-y-azul",
-            "FIE": "lila-y-rosado",
-            "FORTALESA": "naranja-y-azul-oscuro",
-            "BISA": "azul-oscuro-y-amarillo" // NUEVA OPCIÓN AÑADIDA
+        const CONFIG = {
+            itemHeight: 100,
+            loops: 10,
+            spinDuration: 4000 // ms
         };
 
-        const wheelContainer = document.getElementById('wheel-container');
-        const spinBtn = document.getElementById('spin-btn');
-        const resultDiv = document.getElementById('result');
-        let currentParticipants = Object.keys(participants);
-        let spinning = false;
+        const allBanks = {
+            "BNB": "verde-bnb",
+            "GANADERO": "verde-ganadero", 
+            "ECOFUTURO": "naranja-blanco-ecofuturo", 
+            "ECONÓMICO": "rojo", 
+            "PIOX": "verde-y-amarillo",
+            "DIACONÍA": "azul-y-celeste", 
+            "IDEPRO": "verde-lila-celeste", 
+            "NAZARENO": "blanco-y-verde",
+            "SOL": "lila-y-naranja", 
+            "BCP": "naranja-y-azul", 
+            "FIE": "rosado-azul-fie",
+            "FORTALESA": "naranja-y-azul-oscuro", 
+            "BISA": "azul-oscuro-y-amarillo"
+        };
 
-        function renderWheel() {
-            wheelContainer.innerHTML = '';
-            if (currentParticipants.length === 0) {
-                wheelContainer.innerHTML = "<p>¡La ruleta está vacía! Agrega participantes para jugar.</p>";
-                spinBtn.disabled = true;
+        let activeBanks = Object.keys(allBanks);
+        
+        const rail = document.getElementById('main-rail');
+        const boxTop = document.getElementById('box-top');
+        const boxBottom = document.getElementById('box-bottom');
+        const spinBtn = document.getElementById('spin-btn');
+        const bankListUI = document.getElementById('bank-list-ui');
+        const menu = document.getElementById('config-menu');
+        const menuToggle = document.getElementById('menu-toggle');
+        const overlay = document.getElementById('winner-overlay');
+        const winnerNameBig = document.getElementById('winner-name-big');
+
+        menuToggle.onclick = (e) => { menu.classList.toggle('open'); e.stopPropagation(); };
+        document.onclick = (e) => { if (menu.classList.contains('open') && !menu.contains(e.target) && e.target !== menuToggle) menu.classList.remove('open'); };
+
+        function createMenu() {
+            bankListUI.innerHTML = '';
+            const fragment = document.createDocumentFragment();
+            Object.keys(allBanks).forEach(name => {
+                const item = document.createElement('div');
+                item.className = 'bank-item';
+                const isChecked = activeBanks.includes(name);
+                item.innerHTML = `<input type="checkbox" id="chk-${name}" ${isChecked ? 'checked' : ''} style="margin-right:10px; cursor:pointer;"> <label for="chk-${name}" style="flex:1;cursor:pointer; user-select:none;">${name}</label>`;
+                const cb = item.querySelector('input');
+                item.onclick = (e) => { if(e.target !== cb) { cb.checked = !cb.checked; toggleBank(name); } };
+                cb.onclick = (e) => { e.stopPropagation(); toggleBank(name); };
+                fragment.appendChild(item);
+            });
+            bankListUI.appendChild(fragment);
+        }
+
+        function toggleBank(name) {
+            if (activeBanks.includes(name)) activeBanks = activeBanks.filter(b => b !== name);
+            else activeBanks.push(name);
+            if(!spinBtn.disabled) render();
+        }
+
+        function updateSideBoxes(centerIndex) {
+            if (activeBanks.length === 0) {
+                boxTop.className = boxBottom.className = 'side-box';
+                boxTop.textContent = boxBottom.textContent = '';
                 return;
             }
-            spinBtn.disabled = false;
+            const topIdx = (centerIndex - 1 + activeBanks.length) % activeBanks.length;
+            const botIdx = (centerIndex + 1) % activeBanks.length;
+            boxTop.className = `side-box ${allBanks[activeBanks[topIdx]]}`;
+            boxTop.textContent = activeBanks[topIdx];
+            boxBottom.className = `side-box ${allBanks[activeBanks[botIdx]]}`;
+            boxBottom.textContent = activeBanks[botIdx];
+        }
 
-            currentParticipants.forEach(name => {
-                const item = document.createElement('div');
-                item.className = `item ${participants[name]}`;
-                item.textContent = name;
+        function render() {
+            rail.innerHTML = '';
+            rail.style.transition = "none";
+            rail.style.transform = "translateY(0)";
+            if (activeBanks.length === 0) {
+                rail.innerHTML = '<div class="item" style="color:#ccc">Selecciona bancos</div>';
+                updateSideBoxes(0);
+                return;
+            }
+            const fragment = document.createDocumentFragment();
+            activeBanks.forEach(name => {
+                const div = document.createElement('div');
+                div.className = `item ${allBanks[name]}`;
+                div.textContent = name;
+                fragment.appendChild(div);
+            });
+            rail.appendChild(fragment);
+            updateSideBoxes(0);
+        }
 
-                // Crear el botón para eliminar
-                const removeBtn = document.createElement('span');
-                removeBtn.className = 'remove-btn';
-                removeBtn.innerHTML = '&times;'; // Símbolo 'x'
-                removeBtn.title = `Quitar a ${name}`; // Tooltip
+        function showWinnerOverlay(name) {
+            overlay.className = ''; 
+            overlay.classList.add(allBanks[name]);
+            overlay.classList.add('visible'); 
+            
+            winnerNameBig.textContent = name;
+            
+            setTimeout(() => {
+                overlay.classList.remove('visible');
                 
-                removeBtn.addEventListener('click', (e) => {
-                    e.stopPropagation(); // Evita que otros eventos se disparen
-                    const indexToRemove = currentParticipants.indexOf(name);
-                    if (indexToRemove > -1) {
-                        currentParticipants.splice(indexToRemove, 1);
+                setTimeout(() => {
+                    const idx = activeBanks.indexOf(name);
+                    if (idx > -1) activeBanks.splice(idx, 1);
+                    
+                    createMenu();
+                    if (activeBanks.length > 0) render();
+                    else {
+                        rail.innerHTML = '<div class="item" style="color:#ccc">¡Fin del juego!</div>';
+                        spinBtn.disabled = true;
+                        return;
                     }
-                    renderWheel(); // Vuelve a dibujar la ruleta sin el elemento
-                });
+                    spinBtn.disabled = false;
+                }, 500); 
+                
+            }, 3000); 
+        }
 
+        function spin() {
+            if (activeBanks.length < 2) return alert("Necesitas al menos 2 bancos.");
+            spinBtn.disabled = true;
+            
+            // Lógica de aleatoriedad
+            const winnerIdx = Math.floor(Math.random() * activeBanks.length);
+            const winnerName = activeBanks[winnerIdx];
+            
+            const fragment = document.createDocumentFragment();
+            for(let i=0; i <= CONFIG.loops; i++) {
+                activeBanks.forEach(name => {
+                    const div = document.createElement('div');
+                    div.className = `item ${allBanks[name]}`;
+                    div.textContent = name;
+                    fragment.appendChild(div);
+                });
+            }
+            rail.innerHTML = '';
+            rail.appendChild(fragment);
+
+            const finalPos = ((CONFIG.loops * activeBanks.length) + winnerIdx) * CONFIG.itemHeight;
+            rail.offsetHeight; 
+            rail.style.transition = `transform ${CONFIG.spinDuration}ms cubic-bezier(0.15, 0, 0.15, 1)`;
+            rail.style.transform = `translateY(-${finalPos}px)`;
+
+            let currentTick = 0;
+            const tickInt = setInterval(() => {
+                currentTick++;
+                updateSideBoxes(currentTick % activeBanks.length);
+            }, 100);
+
+            const onTransitionEnd = () => {
+                rail.removeEventListener('transitionend', onTransitionEnd);
+                clearInterval(tickInt);
+                updateSideBoxes(winnerIdx);
+                showWinnerOverlay(winnerName);
+            };
+
+            rail.addEventListener('transitionend', onTransitionEnd);
+        }
+
+        createMenu();
+        render();
+        spinBtn.onclick = spin;
+
+    </script>
+</body>
+</html>
                 item.appendChild(removeBtn);
                 wheelContainer.appendChild(item);
             });
